@@ -11,7 +11,7 @@ Create a new file called `application.yml` in the same directory as the Lavalink
 
 ```yaml
 server: # REST and WS server
-  port: 8080
+  port: 2333
   address: 127.0.0.1
 spring:
   main:
