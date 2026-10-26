@@ -50,10 +50,42 @@ python3 bot.py migrate
 | `20260923000000_create_scheduled_messages.py` | Messages automatiques et pièces jointes |
 | `20261025120000_scope_profile_layouts_to_guilds.py` | Propriété de serveur pour les nouvelles dispositions ; héritage partagé conservé |
 | `20261026220000_create_radios.py` | Catalogue radio et stations initiales |
+| `20261027000000_optimize_database_queries.py` | Index des classements, des appartenances utilisateur et des dispositions par serveur |
 
 Les sources sont dans
 [libs/databases/migrations/](https://github.com/Compagnie-Hydromel/CompagnieHydromel/tree/main/libs/databases/migrations).
 Docker Compose exécute automatiquement `migrate` avant les services applicatifs.
+
+## Optimisation des lectures MIWOS
+
+La liste des membres charge uniquement les identifiants de la page demandée :
+deux requêtes pour les utilisateurs suivis et leurs soldes dans le serveur courant,
+au lieu de deux requêtes par membre. Les membres non suivis gardent leurs valeurs
+par défaut sans création de données.
+
+Les classements chargent les dix résultats et leurs utilisateurs avec
+`withRelations("user")`, soit deux requêtes par classement. Les listes de serveurs
+utilisent de même `withRelations("guild")`. Les dispositions de profil sont
+filtrées dans SQL avec `whereIn(guild_id=[None, guild_id])` pour inclure les
+dispositions partagées et celles du serveur courant.
+
+La migration d’optimisation ajoute cinq index non uniques : trois pour les tris
+des classements, un sur `guildusers.user_id` et un sur `profilelayouts.guild_id`.
+Elle ne modifie pas les soldes ni les profils. Son rollback retire seulement ces
+index. Les index occupent de l’espace et sont entretenus lors des écritures.
+
+Ces appels nécessitent la version de MIWOS qui fournit `whereIn` et
+`withRelations`. Publier d’abord les changements du dépôt MIWOS, puis reconstruire
+l’image applicative ou réinstaller cette dépendance avant de lancer les services.
+Pour une installation Python existante qui utilise toujours la version `0.0.1` :
+
+```bash
+python3 -m pip install --force-reinstall --no-deps 'miwos @ git+https://github.com/Compagnie-Hydromel/MIWOS.git@main'
+python3 bot.py migrate
+```
+
+Les relations préchargées sont des instantanés des objets renvoyés ; elles ne
+sont pas conservées dans un cache global entre requêtes web ou composants.
 
 ## Retour arrière
 

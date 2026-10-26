@@ -58,6 +58,29 @@ python3 -m unittest discover -s tests -p 'test_docker_config.py'
 La suite Docker vérifie les fichiers et valide les deux variantes Compose si
 Docker Compose est disponible. La validation Compose ne démarre pas les services.
 
+### Travailler aussi sur MIWOS
+
+Placer les dépôts `MIWOS` et `CompagnieHydromel` côte à côte. Depuis l’application,
+dans son environnement virtuel avec les dépendances installées :
+
+```bash
+python3 -m pip install --no-deps -e ../MIWOS
+python3 -m unittest discover -s ../MIWOS/tests -p 'test_*.py' -v
+python3 -m unittest discover -s tests -p 'test_miwos_integration.py' -v
+python3 -m unittest discover -s tests
+```
+
+Pour vérifier les sources locales sans installation éditable, préfixer les
+commandes de tests par `PYTHONPATH=../MIWOS`. Les tests d’intégration appliquent les
+migrations dans une base SQLite temporaire et vérifient les nombres de requêtes,
+l’isolation des serveurs, les index utilisés et leur retour arrière. Ils ne
+se connectent pas à Discord. Les générateurs SQL sont aussi vérifiés pour MariaDB ;
+une validation sur un serveur MariaDB reste nécessaire pour ce moteur.
+
+Publier MIWOS avant l’application qui utilise ses nouvelles méthodes, puis
+mettre à jour la dépendance et appliquer la migration d’index décrite dans
+[Base de données](Base-de-donnees).
+
 `python3 bot.py format` applique le formatage Python. Il peut retourner un code
 non nul lorsqu’il a modifié des fichiers ; relancer `check-format` après correction.
 
